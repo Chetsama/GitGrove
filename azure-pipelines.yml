@@ -1,0 +1,27 @@
+trigger:
+  branches:
+    include: ['*']
+pr:
+  branches:
+    include: ['*']
+pool:
+  vmImage: ubuntu-22.04
+steps:
+  - bash: |
+      set -euo pipefail
+      rustc --version
+      cargo test --locked --all-targets
+      cargo build --locked
+      python3 tests/tui_smoke.py target/debug/gitgrove
+      python3 tests/kitty_smoke.py target/debug/gitgrove
+    displayName: Test Rust and terminal interaction
+  - bash: |
+      set -euo pipefail
+      sudo apt-get update
+      sudo apt-get install -y dpkg-dev
+      bash scripts/build-deb.sh
+      sudo apt-get install -y ./dist/*.deb
+      gitgrove --version
+    displayName: Build and verify Debian package
+  - publish: dist
+    artifact: gitgrove-deb

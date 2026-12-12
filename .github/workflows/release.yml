@@ -1,0 +1,23 @@
+name: Release Debian package
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)"
+      - run: cargo test --locked --all-targets && cargo build --locked
+      - run: python3 tests/tui_smoke.py target/debug/gitgrove
+      - run: python3 tests/kitty_smoke.py target/debug/gitgrove
+      - run: sudo apt-get update && sudo apt-get install -y dpkg-dev
+      - run: bash scripts/build-deb.sh
+      - run: sudo apt-get install -y ./dist/*.deb && gitgrove --version
+      - run: cd dist && sha256sum *.deb > SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.deb dist/SHA256SUMS --verify-tag --generate-notes

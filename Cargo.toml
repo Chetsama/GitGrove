@@ -1,0 +1,9 @@
+[package]
+name = "gitgrove"
+version = "0.2.2"
+edition = "2021"
+rust-version = "1.70"
+description = "A keyboard-first terminal Git history and diff explorer"
+license = "MIT"
+
+[dependencies]

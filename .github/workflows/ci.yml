@@ -1,0 +1,24 @@
+name: Test and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked --all-targets
+      - run: cargo build --locked
+      - run: python3 tests/tui_smoke.py target/debug/gitgrove
+      - run: python3 tests/kitty_smoke.py target/debug/gitgrove
+      - run: sudo apt-get update && sudo apt-get install -y dpkg-dev
+      - run: bash scripts/build-deb.sh
+      - run: sudo apt-get install -y ./dist/*.deb && gitgrove --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gitgrove-deb
+          path: dist/*.deb
