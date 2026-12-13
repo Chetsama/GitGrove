@@ -255,6 +255,7 @@ impl App {
         let _terminal=t::Terminal::enter()?;
         let mut stdin=io::stdin().lock();let mut stdout=io::stdout().lock();
         let mut queued=Vec::new();
+        show_splash(&mut stdin, &mut stdout)?;
         let mut graphics=Graphics::detect(mode,&mut stdin,&mut stdout,&mut queued);
         let mut pending=io::Cursor::new(queued);
         if mode==Mode::Kitty && graphics.is_none(){self.status="Kitty graphics unavailable; using Unicode".into();}
@@ -281,6 +282,53 @@ impl App {
         }Ok(())
     }
 }
+const SPLASH: &str = include_str!("../ascii.md");
+
+fn show_splash(_stdin: &mut impl Read, stdout: &mut impl Write) -> Result<()> {
+    let (cols, rows) = t::Terminal::size();
+    let art: Vec<&str> = SPLASH.lines().collect();
+    let art_w = art.iter().map(|l| l.len()).max().unwrap_or(0);
+    let art_h = art.len();
+    let version = env!("CARGO_PKG_VERSION");
+
+    // Only show splash if terminal is big enough
+    if cols < 40 || rows < 10 { return Ok(()); }
+
+    let mut frame = String::new();
+    frame.push_str("\x1b[?2026h\x1b[2J"); // begin sync, clear screen
+
+    // Center the art vertically
+    let top = rows.saturating_sub(art_h + 2) / 2;
+
+    for (i, line) in art.iter().enumerate() {
+        let y = top + i;
+        if y >= rows - 2 { break; }
+        let x = cols.saturating_sub(art_w) / 2;
+        frame.push_str(&format!("\x1b[{};{}H", y + 1, x + 1));
+        frame.push_str(&format!("{}", t::DIM));
+        frame.push_str(&format!("{}", t::fit(line, cols.saturating_sub(x), 0)));
+        frame.push_str(&format!("{}", t::RESET));
+    }
+
+    // Version line below the art
+    let version_y = top + art_h;
+    if version_y < rows {
+        let x = cols.saturating_sub(art_w) / 2;
+        frame.push_str(&format!("\x1b[{};{}H", version_y + 1, x + 1));
+        frame.push_str(&format!("{}gitgrove v{}{}", t::BOLD, version, t::RESET));
+    }
+
+    frame.push_str("\x1b[?2026l"); // end sync
+    stdout.write_all(frame.as_bytes()).map_err(|e| e.to_string())?;
+    stdout.flush().map_err(|e| e.to_string())?;
+
+    // Show for 2 seconds, then clear and proceed.
+    std::thread::sleep(std::time::Duration::from_millis(2000));
+    stdout.write_all(b"\x1b[2J\x1b[H").map_err(|e| e.to_string())?;
+    stdout.flush().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 struct Layout{left:usize,right:usize,tree_start:usize,tree_height:usize,graph_height:usize}
 fn move_index(current:usize,delta:isize,len:usize)->usize{current.saturating_add_signed(delta).min(len.saturating_sub(1))}
 fn follow(top:&mut usize,i:usize,height:usize){if i<*top{*top=i;}else if height>0 && i>=*top+height{*top=i+1-height;}}

@@ -97,6 +97,7 @@ def session(repo, kind):
         return frame()
 
     try:
+        # Wait for splash to auto-dismiss, then the first main UI frame
         reply()
         first = frame()
         assert b'Merge feature' in first

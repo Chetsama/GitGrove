@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def send(data, expected):
         os.write(master, data); return expect(expected)
     try:
-        frame = expect('Update notes')
+        frame = expect('Update notes', timeout=15)
         assert b'MESSAGE / REFS' in frame and b'AUTHOR' in frame and b'DATE' in frame
         assert b'\x1b[38;5;' not in frame and b'\x1b[48;5;' not in frame
         assert b'\x1b[38;2;' not in frame and b'\x1b[48;2;' not in frame
