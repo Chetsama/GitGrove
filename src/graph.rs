@@ -211,7 +211,7 @@ fn find_clear_lane(
     max_col + 1
 }
 
-/// Draw a smooth connection from child to parent.
+/// Draw a connection from child to parent.
 ///
 /// `line_x` is the column where the vertical segment runs.
 fn add_connection(
@@ -260,31 +260,6 @@ fn add_connection(
     }
 
     // Vertical segment between child_row and parent_row.
-    // Add smooth curves at the junction points.
-    if parent_row > child_row + 1 {
-        // Add curve at child end (top)
-        rows[child_row + 1].push(Edge {
-            kind: if line_x < cx {
-                EdgeType::RightBottom
-            } else {
-                EdgeType::LeftBottom
-            },
-            column: line_x,
-            lane: line_x,
-        });
-        
-        // Add curve at parent end (bottom)
-        rows[parent_row - 1].push(Edge {
-            kind: if line_x < px {
-                EdgeType::RightTop
-            } else {
-                EdgeType::LeftTop
-            },
-            column: line_x,
-            lane: line_x,
-        });
-    }
-
     for row_edges in rows[child_row + 1..parent_row].iter_mut() {
         row_edges.push(Edge {
             kind: EdgeType::Vertical,
