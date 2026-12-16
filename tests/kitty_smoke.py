@@ -134,8 +134,9 @@ def session(repo, kind):
             (repo/'untracked.txt').write_text('untracked\n')
             (repo/'staged.txt').write_text('staged\n')
             git('add', 'staged.txt')
-            # Merge is row 4, connector row 5, feature tip row 6.
-            click = b'\x1b[<0;5;6M'
+            # With compact layout (4 lanes), merge is row 4, feature tip row 6.
+            # Click within the graph column (first 4 columns) at row 6.
+            click = b'\x1b[<0;3;6M'  # column 3, row 6
             release = click[:-1] + b'm'
             os.write(master, click + release + click)
             check_image(frame(), fmt, palette)
